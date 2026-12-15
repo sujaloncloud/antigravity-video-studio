@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+projects/*/
+!projects/.gitkeep
+*.mp4
+*.mov
+*.wav
+*.m4a
+*.aac
+*.mp3
+*.png
+*.jpg
+!templates/**/public/**
