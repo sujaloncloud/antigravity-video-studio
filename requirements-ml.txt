@@ -1,0 +1,5 @@
+# Optional ML dependencies for voice cloning (OmniVoice) and speech-to-text timestamps (faster-whisper)
+# Install with: pip install -r requirements-ml.txt
+torch>=2.2.0
+omnivoice
+faster-whisper>=1.0.0

@@ -15,9 +15,12 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 from analyze_video import analyze_video
 from audio_master import assemble_stems, master_voice, mux_video_audio
 from check_render import check_render
+from layout_study import study_frames
 from media_utils import find_binary, run_cmd
 from new_project import create_project
 from pin_fetch import extract_audio_tracks, extract_pin_id, extract_storyboard, parse_pinterest_html
+from sfx_gen import generate_sfx
+from transcribe_audio import transcribe_audio
 
 
 SAMPLE_HTML = """
@@ -92,7 +95,6 @@ class StudioTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
             sample_mp4 = tmp_dir / "sample.mp4"
-            # Generate synthetic 2-second 360x640 video + 440Hz sine audio
             run_cmd(
                 [
                     ffmpeg,
@@ -116,7 +118,6 @@ class StudioTests(unittest.TestCase):
                 ]
             )
 
-            # 1. Extract audio tracks & storyboard
             ingest_dir = tmp_dir / "ingest"
             ingest_dir.mkdir()
             audio_out = extract_audio_tracks(sample_mp4, ingest_dir)
@@ -127,12 +128,19 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(storyboard["frame_count"], 4)
             self.assertTrue(Path(storyboard["contact_sheet"]).exists())
 
-            # 2. Analyze video
             study = analyze_video(sample_mp4, tmp_dir / "study", fps=2.0)
             self.assertTrue(study["probe"]["has_video"])
             self.assertTrue(study["probe"]["has_audio"])
 
-            # 3. Audio mastering & stem assembly + muxing
+            layout = study_frames(Path(storyboard["frames_dir"]), out_json=tmp_dir / "layout.json")
+            self.assertEqual(layout["frame_count"], 4)
+
+            transcript = transcribe_audio(Path(audio_out["wav"]), out_json=tmp_dir / "transcript.json")
+            self.assertGreater(transcript["duration_sec"], 1.5)
+
+            sfx_files = generate_sfx("all", tmp_dir / "sfx")
+            self.assertEqual(len(sfx_files), 5)
+
             mastered = master_voice(Path(audio_out["wav"]), tmp_dir / "mastered.wav")
             self.assertTrue(mastered.exists())
 
@@ -149,7 +157,6 @@ class StudioTests(unittest.TestCase):
             )
             self.assertTrue(final_mp4.exists())
 
-            # 4. Check render QA
             qa = check_render(final_mp4, tmp_dir / "qa", num_frames=4)
             self.assertTrue(qa["passed"])
 
@@ -158,6 +165,7 @@ class StudioTests(unittest.TestCase):
         try:
             self.assertTrue((proj / "remotion" / "package.json").exists())
             self.assertTrue((proj / "remotion" / "src" / "MainVideo.tsx").exists())
+            self.assertTrue((proj / "remotion" / "src" / "components" / "MotionPrimitives.tsx").exists())
         finally:
             import shutil
 

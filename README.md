@@ -1,67 +1,37 @@
 # Antigravity Video Studio
 
-A self-contained toolkit and agent playbook for **inspecting Pinterest links**, **retrieving video & audio**, **studying frames & pacing**, and **producing Remotion / FFmpeg videos** so any fresh Antigravity session can reproduce the full video workflow using just this repository.
+A self-contained toolkit, dependency setup, and agent playbook for **inspecting Pinterest links**, **retrieving video & audio**, **extracting OCR/layout bounding boxes & transcripts**, **generating voiceovers & procedural SFX**, and **producing Remotion / FFmpeg videos** end-to-end.
 
-## What's Inside
+## Setup
+
+```bash
+# Core setup (.venv + Pillow, numpy, soundfile, scipy + ffmpeg/node check)
+bash scripts/setup.sh
+
+# Full setup (also installs OmniVoice, torch, faster-whisper, and Remotion node_modules)
+bash scripts/setup.sh --all
+```
+
+## Included Tools
 
 | Path | Purpose |
 | --- | --- |
-| `AGENTS.md` / `GEMINI.md` | Agent instructions & full production playbook |
-| `.agents/skills/` | Auto-discovered skills (`pinterest-video-ingest`, `video-production-pipeline`) |
-| `scripts/pin_fetch.py` | Resolve `pinterest.com` / `pin.it` URLs, download MP4 or HLS video, extract `.wav` + `.m4a` audio, thumbnail, and storyboard contact sheet |
-| `scripts/analyze_video.py` | Extract frames, detect scene cuts, compute dominant hex palette, and analyze audio loudness/silences |
-| `scripts/audio_master.py` | Assemble timed voiceover stems, master voice (`-14 LUFS`, EQ, compression), duck background music, and mux onto MP4 |
-| `scripts/check_render.py` | Post-render QA: stream probe, audio level checks, contact sheet extraction |
-| `scripts/new_project.py` | Scaffold a new project under `projects/<slug>/` with the Remotion starter |
-| `templates/remotion-starter/` | Ready-to-render Remotion 4 TypeScript starter (`1080x1920`, 30 fps) |
-
-## Prerequisites
-
-- **Python 3.10+** (core `pin_fetch.py` uses Python stdlib; `Pillow` + `numpy` enable dominant-color palette extraction)
-- **FFmpeg & FFprobe** in `PATH` or `~/.gemini/antigravity/bin`
-- **Node.js 18+ / npm** (for Remotion rendering in `templates/remotion-starter/`)
-
-```bash
-pip install -r requirements.txt
-```
-
-## Quick Start
-
-### 1. Inspect a Pinterest link & retrieve video + audio
-```bash
-python3 scripts/pin_fetch.py "https://www.pinterest.com/pin/1092826665860982336/" --out projects/sample_pin
-```
-Outputs:
-- `projects/sample_pin/video.mp4`
-- `projects/sample_pin/audio.wav` & `audio.m4a` (when audio exists)
-- `projects/sample_pin/thumbnail.*`
-- `projects/sample_pin/contact_sheet.jpg` & `frames/frame_01.png...`
-- `projects/sample_pin/pin_manifest.json`
-
-### 2. Study scene cuts, palette, and audio dynamics
-```bash
-python3 scripts/analyze_video.py projects/sample_pin/video.mp4 --out projects/sample_pin/study
-```
-
-### 3. Start a new video project & render
-```bash
-python3 scripts/new_project.py my-reel --pin "https://www.pinterest.com/pin/1092826665860982336/"
-cd projects/my-reel/remotion
-npm install
-npx remotion render src/index.ts MainVideo ../out/video_silent.mp4
-```
-
-### 4. Master voiceover + ducked music & run QA
-```bash
-python3 scripts/audio_master.py mux projects/my-reel/out/video_silent.mp4 \
-  --voice projects/my-reel/audio/voice.wav \
-  --music projects/my-reel/assets/music.wav \
-  --out projects/my-reel/out/final.mp4
-
-python3 scripts/check_render.py projects/my-reel/out/final.mp4 --out projects/my-reel/qa
-```
+| `AGENTS.md` / `GEMINI.md` | Complete agent instructions & shot-by-shot playbook |
+| `.agents/skills/` | Auto-discovered Antigravity skills (`pinterest-video-ingest`, `video-production-pipeline`) |
+| `scripts/setup.sh` | Checks `ffmpeg`/`ffprobe`/`node`/`npm`/`swift`, creates `.venv`, installs dependencies, runs tests |
+| `scripts/pin_fetch.py` | Resolve `pinterest.com` / `pin.it` URLs, download MP4/HLS video, extract `.wav` + `.m4a` audio, thumbnail, and storyboard |
+| `scripts/analyze_video.py` | Extract frames, detect scene cuts, dominant hex palette, and audio loudness/silences |
+| `scripts/layout_study.py` + `ocr_frames.swift` | Extract content bounding boxes, per-frame colors, and macOS Apple Vision OCR text + coordinates |
+| `scripts/transcribe_audio.py` | Transcribe reference audio with word timestamps (`faster-whisper`) or extract active speech windows (`ffmpeg`) |
+| `scripts/voice_gen.py` | Generate voiceover lines via `OmniVoice` voice cloning (or macOS `say` fallback) |
+| `scripts/sfx_gen.py` | Synthesize procedural `whoosh`, `pop`, `click`, `riser`, and `sub_hit` WAVs |
+| `scripts/audio_master.py` | Assemble timed stems, master voice (`-14 LUFS`), duck background music, and mux onto MP4 |
+| `scripts/check_render.py` | Post-render QA: stream probe, audio level checks, QA contact sheet |
+| `scripts/new_project.py` | Scaffold a project under `projects/<slug>/` with Remotion starter + motion primitives |
+| `templates/remotion-starter/` | Remotion 4 TypeScript starter (`1080x1920`, 30 fps) + `MotionPrimitives.tsx` |
 
 ## Run Tests
+
 ```bash
-python3 -m unittest discover -s tests -v
+.venv/bin/python -m unittest discover -s tests -v
 ```

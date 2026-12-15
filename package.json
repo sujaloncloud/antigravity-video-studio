@@ -1,0 +1,12 @@
+{
+  "name": "antigravity-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end Pinterest video/audio ingest, analysis, audio mastering, and Remotion production kit",
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "setup:all": "bash scripts/setup.sh --all",
+    "test": "python3 -m unittest discover -s tests -v",
+    "remotion:install": "cd templates/remotion-starter && npm install"
+  }
+}
